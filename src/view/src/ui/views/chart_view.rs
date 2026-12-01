@@ -433,7 +433,7 @@ fn delete_selected_lane(app: &mut CanDataApp) {
 }
 
 /// The time range every lane shows: the zoom window, or all plotted data.
-fn visible_time_range(app: &CanDataApp) -> Option<(f64, f64)> {
+pub(crate) fn visible_time_range(app: &CanDataApp) -> Option<(f64, f64)> {
     if let (Some(start), Some(end)) = (app.plot_zoom_start, app.plot_zoom_end) {
         return Some((start, end));
     }
@@ -1627,7 +1627,7 @@ fn math_series_points(
 
 /// The (time, value) points of Math signal `name`. Math signals it uses are
 /// computed first, each once (`cache`); checking has ruled out loops.
-fn math_samples(
+pub(crate) fn math_samples(
     app: &CanDataApp,
     index: &crate::math::resolve::SignalIndex,
     name: &str,
@@ -2091,7 +2091,7 @@ fn set_plot_cursor(app: &mut CanDataApp, mouse_x: Pixels, draw_left: Pixels, dra
 }
 
 /// The identifying fields of a CAN or LIN frame: (ID, channel, timestamp, data).
-fn frame_fields(msg: &LogObject) -> Option<(u32, u16, u64, &[u8])> {
+pub(crate) fn frame_fields(msg: &LogObject) -> Option<(u32, u16, u64, &[u8])> {
     match msg {
         LogObject::CanMessage(m) => Some((m.id, m.channel, m.header.object_time_stamp, &m.data[..])),
         LogObject::CanMessage2(m) => Some((m.id, m.channel, m.header.object_time_stamp, &m.data[..])),
