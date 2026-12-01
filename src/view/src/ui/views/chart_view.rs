@@ -1374,11 +1374,7 @@ fn render_lane_plot(
                 }
             }
 
-            let y_ticks = axis_ticks::Ticks {
-                step: layout.y_step,
-                values: axis_ticks::multiples(layout.min_v, layout.max_v, layout.y_step),
-                decimals: axis_ticks::decimals_for(layout.y_step),
-            };
+            let y_ticks = axis_ticks::ticks_for_step(layout.min_v, layout.max_v, layout.y_step);
             let x_ticks =
                 axis_ticks::time_ticks(layout.min_t, layout.min_t + layout.t_range, chart_w.as_f32());
             let plot_right = origin_x + chart_w;

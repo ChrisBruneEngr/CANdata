@@ -271,11 +271,10 @@ fn draw_lane(
     let plot_right = origin_x + chart_w;
 
     // Grid lines, then the axes.
-    let y_values = axis_ticks::multiples(min_v, max_v, y_step);
-    let y_decimals = axis_ticks::decimals_for(y_step);
+    let y_ticks = axis_ticks::ticks_for_step(min_v, max_v, y_step);
     let x_ticks = axis_ticks::time_ticks(min_t, max_t, chart_w);
     let mut grid = String::new();
-    for &v in &y_values {
+    for &v in &y_ticks.values {
         let y = to_y(v);
         let _ = write!(grid, "M{} {}H{}", num(origin_x), num(y), num(plot_right));
     }
@@ -292,7 +291,7 @@ fn draw_lane(
         num(x_axis_y),
         num(plot_right)
     );
-    for &v in &y_values {
+    for &v in &y_ticks.values {
         let _ = write!(axes, "M{} {}h4", num(origin_x - 4.0), num(to_y(v)));
     }
     for &t in &x_ticks.values {
@@ -302,13 +301,13 @@ fn draw_lane(
 
     // Tick labels.
     let _ = write!(svg, r#"<g font-size="10" fill="{}">"#, colors.label);
-    for &v in &y_values {
+    for &v in &y_ticks.values {
         let _ = write!(
             svg,
             r#"<text x="{}" y="{}" text-anchor="end">{}</text>"#,
             num(origin_x - 6.0),
             num(to_y(v) + 3.5),
-            axis_ticks::format_value(v, y_decimals),
+            axis_ticks::format_value(v, y_ticks.decimals),
         );
     }
     let right_edge = left + width;
