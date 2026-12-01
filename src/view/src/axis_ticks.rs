@@ -75,9 +75,10 @@ pub fn value_step(min: f64, max: f64, length_px: f32, min_spacing_px: f32) -> f6
     nice_step(range / max_intervals)
 }
 
-/// Value-axis ticks for `min..max` drawn `length_px` long.
-pub fn value_ticks(min: f64, max: f64, length_px: f32, min_spacing_px: f32) -> Ticks {
-    let step = value_step(min, max, length_px, min_spacing_px);
+/// Value-axis ticks every `step` from `min` to `max`. Pick the step with
+/// [`value_step`], and widen an automatic range with [`round_out`] first so the
+/// axis ends on ticks.
+pub fn ticks_for_step(min: f64, max: f64, step: f64) -> Ticks {
     Ticks { step, values: multiples(min, max, step), decimals: decimals_for(step) }
 }
 
@@ -206,7 +207,7 @@ mod tests {
     #[test]
     fn value_ticks_land_on_round_numbers() {
         // 3.17..47.9 over 200 px with 40 px spacing: at most 5 intervals → step 10.
-        let ticks = value_ticks(3.17, 47.9, 200.0, 40.0);
+        let ticks = ticks_for_step(3.17, 47.9, value_step(3.17, 47.9, 200.0, 40.0));
         assert!(close(ticks.step, 10.0));
         assert_eq!(ticks.values, vec![10.0, 20.0, 30.0, 40.0]);
         assert_eq!(ticks.decimals, 0);
@@ -214,14 +215,14 @@ mod tests {
 
     #[test]
     fn taller_axes_get_more_value_ticks() {
-        let short = value_ticks(0.0, 100.0, 120.0, 40.0);
-        let tall = value_ticks(0.0, 100.0, 600.0, 40.0);
+        let short = ticks_for_step(0.0, 100.0, value_step(0.0, 100.0, 120.0, 40.0));
+        let tall = ticks_for_step(0.0, 100.0, value_step(0.0, 100.0, 600.0, 40.0));
         assert!(tall.values.len() > short.values.len());
     }
 
     #[test]
     fn small_ranges_get_decimal_ticks() {
-        let ticks = value_ticks(1.003, 1.097, 200.0, 40.0);
+        let ticks = ticks_for_step(1.003, 1.097, value_step(1.003, 1.097, 200.0, 40.0));
         assert!(close(ticks.step, 0.02));
         assert_eq!(ticks.decimals, 2);
         let labels: Vec<String> = ticks.values.iter().map(|v| format_value(*v, ticks.decimals)).collect();
@@ -230,7 +231,7 @@ mod tests {
 
     #[test]
     fn negative_ranges_and_zero() {
-        let ticks = value_ticks(-7.5, 7.5, 200.0, 40.0);
+        let ticks = ticks_for_step(-7.5, 7.5, value_step(-7.5, 7.5, 200.0, 40.0));
         assert!(close(ticks.step, 5.0));
         assert_eq!(ticks.values, vec![-5.0, 0.0, 5.0]);
         assert_eq!(format_value(-0.0001, 2), "0.00");
