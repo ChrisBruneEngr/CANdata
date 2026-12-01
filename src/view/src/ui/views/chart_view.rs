@@ -601,8 +601,10 @@ fn render_chart_canvas(app: &CanDataApp, series_data: Arc<[Series]>, cx: &mut Co
                 cx.notify();
             }
         }))
-        .on_mouse_up(MouseButton::Right, cx.listener(move |this: &mut CanDataApp, _, _, cx| {
+        .on_mouse_up(MouseButton::Right, cx.listener(move |this: &mut CanDataApp, event: &MouseUpEvent, _, cx| {
             this.plot_pan_start = None;
+            // A right-click on a lane without dragging opens its image menu.
+            super::plot_export_dialog::plot_right_up(this, event.position);
             cx.notify();
         }))
         .on_mouse_move(cx.listener(move |this: &mut CanDataApp, event: &MouseMoveEvent, window, cx| {
@@ -1146,6 +1148,14 @@ fn render_lane(
                 cx.notify();
             }),
         )
+        // Remember which lane a right-click starts on; the plot decides on
+        // release whether it was a click (menu) or a drag (pan).
+        .on_mouse_down(
+            gpui::MouseButton::Right,
+            cx.listener(move |this: &mut CanDataApp, event: &MouseDownEvent, _, _| {
+                super::plot_export_dialog::lane_right_down(this, index, event.position);
+            }),
+        )
         // Stopping the event here prevents the scroll area from also scrolling.
         .on_scroll_wheel(cx.listener(
             |this: &mut CanDataApp, event: &ScrollWheelEvent, window, cx| {
@@ -1227,7 +1237,7 @@ fn render_lane_divider(upper: usize, cx: &mut Context<CanDataApp>) -> AnyElement
 /// order). The line drawn through them looks the same as one through every
 /// sample, spikes included. Returns the points unchanged when there are
 /// already few enough. Expects points in time order.
-fn downsample_for_display(
+pub(crate) fn downsample_for_display(
     points: &[DataPoint],
     min_t: f64,
     t_range: f64,

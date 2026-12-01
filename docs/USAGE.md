@@ -196,6 +196,21 @@ The **Y** controls above the lanes apply to the selected lane. With **Auto** on,
 
 An empty lane shows a reminder to add a signal. A lane whose signals have no data in the log says so, and each of those signals is marked *(no data)* in its header.
 
+### Plot images
+
+Plot images are drawn again off screen, laid out as the plot is shown: the same zoom window, Y ranges, lane sizes, time labels, cursor line and the values at the cursor in each lane header. Dragging, zoom boxes and the selected-lane outline are left out.
+
+- **Right-click a lane** (without dragging; a right-drag still pans) for:
+  - **Copy lane image**: puts that lane on the clipboard, ready to paste into Word, PowerPoint, Outlook, Teams, Paint and similar.
+  - **Save lane image...**: saves that lane as a PNG, or as SVG if you choose that file type.
+- **File → Export Plot...** opens a dialog with:
+  - **Send to**: **Clipboard**, or **File (PNG or SVG)**.
+  - **Lanes**: **All lanes** of the plot window on screen, or only the **Selected lane**.
+  - **Background**: **Dark** (as on screen) or **White** (for documents and printing; light colours are darkened so they stay readable).
+  - **Title**: puts the log's file name above the lanes.
+
+The right-click menu uses the background last chosen in the dialog, and never has a title. PNG images have as many pixels as the plot on screen (more on a high-DPI display). SVG is a vector format: it stays sharp at any size and can be edited in tools such as Inkscape or Illustrator. The image is made in the background, and the status bar says when it has been copied or saved.
+
 ---
 
 ## Math Signals
