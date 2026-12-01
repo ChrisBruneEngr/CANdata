@@ -13,6 +13,7 @@ mod handlers;
 mod library;
 mod math;
 mod models;
+mod plot_image;
 mod plot_lanes;
 mod rendering;
 mod ui;

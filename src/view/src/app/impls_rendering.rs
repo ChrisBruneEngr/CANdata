@@ -2037,6 +2037,28 @@ impl Render for CanDataApp {
                                 })
                                 .child("Export CSV...")
                         })
+                        // Export Plot... (dimmed until a log is loaded)
+                        .child({
+                            let has_log = !self.messages.is_empty();
+                            div()
+                                .px_3()
+                                .py_1()
+                                .text_xs()
+                                .text_color(if has_log { rgb(0xcdd6f4) } else { rgb(0x6c7086) })
+                                .hover(|style| style.bg(rgb(0x45475a)))
+                                .cursor_pointer()
+                                .on_mouse_down(gpui::MouseButton::Left, {
+                                    let view = view.clone();
+                                    move |_event, window, cx| {
+                                        cx.stop_propagation();
+                                        view.update(cx, |this, cx| {
+                                            this.show_file_menu = false;
+                                            crate::ui::views::plot_export_dialog::open(this, window, cx);
+                                        });
+                                    }
+                                })
+                                .child("Export Plot...")
+                        })
                 } else {
                     div().hidden()
                 }
@@ -2044,6 +2066,14 @@ impl Render for CanDataApp {
             .when_some(
                 crate::ui::views::csv_export_dialog::render_csv_export_dialog(self, cx),
                 |el, dialog| el.child(dialog),
+            )
+            .when_some(
+                crate::ui::views::plot_export_dialog::render_plot_export_dialog(self, cx),
+                |el, dialog| el.child(dialog),
+            )
+            .when_some(
+                crate::ui::views::plot_export_dialog::render_lane_menu(self, cx),
+                |el, menu| el.child(menu),
             )
             .when(self.show_settings_menu, |el| {
                 el.child(crate::ui::components::top_bar::render_settings_menu(self, view.clone()))

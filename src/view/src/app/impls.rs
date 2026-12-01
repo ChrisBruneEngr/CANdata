@@ -150,6 +150,7 @@ impl CanDataApp {
             math_store: crate::library::math_signals::load_math_signal_store(None),
             math: Default::default(),
             csv_export: Default::default(),
+            plot_export: Default::default(),
         };
 
         // 🔧 Load the configuration at startup

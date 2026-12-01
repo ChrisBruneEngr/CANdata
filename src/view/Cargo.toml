@@ -23,7 +23,9 @@ smol = "2"
 rfd = { version = "0.14", default-features = false, features = ["tokio"] }
 # Native window restore (gpui has no restore call on Windows); same versions gpui uses.
 raw-window-handle = "0.6"
-windows = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_DataExchange", "Win32_System_Memory"] }
+# Plot images: plots are drawn as SVG, and resvg turns that into PNG (gpui already uses it).
+resvg = { version = "0.45", default-features = false, features = ["text", "system-fonts"] }
 
 [dev-dependencies]
 tempfile = "3.3"

@@ -260,6 +260,8 @@ pub struct CanDataApp {
     pub math: crate::ui::views::math_view::MathViewState,
     /// The Export CSV dialog.
     pub csv_export: crate::ui::views::csv_export_dialog::CsvExportState,
+    /// Plot images: the Export Plot dialog and the lane right-click menu.
+    pub plot_export: crate::ui::views::plot_export_dialog::PlotExportState,
 }
 
 /// Which input to focus next when the user presses Enter in the add-channel form.
@@ -407,6 +409,7 @@ impl CanDataApp {
             math_store: crate::library::math_signals::load_math_signal_store(None),
             math: Default::default(),
             csv_export: Default::default(),
+            plot_export: Default::default(),
         }
     }
 
