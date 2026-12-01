@@ -258,6 +258,8 @@ pub struct CanDataApp {
     pub math_store: crate::library::math_signals::MathSignalStore,
     /// UI state of the Math view.
     pub math: crate::ui::views::math_view::MathViewState,
+    /// The Export CSV dialog.
+    pub csv_export: crate::ui::views::csv_export_dialog::CsvExportState,
 }
 
 /// Which input to focus next when the user presses Enter in the add-channel form.
@@ -404,6 +406,7 @@ impl CanDataApp {
             signal_set_name_input: None,
             math_store: crate::library::math_signals::load_math_signal_store(None),
             math: Default::default(),
+            csv_export: Default::default(),
         }
     }
 

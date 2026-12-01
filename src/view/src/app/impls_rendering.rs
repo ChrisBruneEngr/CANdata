@@ -2013,10 +2013,38 @@ impl Render for CanDataApp {
                                 })
                                 .child("Open Multiple BLF..."),
                         )
+                        // Separator
+                        .child(div().h(px(1.)).mx_2().my_1().bg(rgb(0x45475a)))
+                        // Export CSV... (dimmed until a log is loaded)
+                        .child({
+                            let has_log = !self.messages.is_empty();
+                            div()
+                                .px_3()
+                                .py_1()
+                                .text_xs()
+                                .text_color(if has_log { rgb(0xcdd6f4) } else { rgb(0x6c7086) })
+                                .hover(|style| style.bg(rgb(0x45475a)))
+                                .cursor_pointer()
+                                .on_mouse_down(gpui::MouseButton::Left, {
+                                    let view = view.clone();
+                                    move |_event, window, cx| {
+                                        cx.stop_propagation();
+                                        view.update(cx, |this, cx| {
+                                            this.show_file_menu = false;
+                                            crate::ui::views::csv_export_dialog::open(this, window, cx);
+                                        });
+                                    }
+                                })
+                                .child("Export CSV...")
+                        })
                 } else {
                     div().hidden()
                 }
             })
+            .when_some(
+                crate::ui::views::csv_export_dialog::render_csv_export_dialog(self, cx),
+                |el, dialog| el.child(dialog),
+            )
             .when(self.show_settings_menu, |el| {
                 el.child(crate::ui::components::top_bar::render_settings_menu(self, view.clone()))
             })

@@ -12,12 +12,13 @@ A practical manual for using CANdata — the BLF log viewer, signal plotter, and
 4. [Log View](#log-view)
 5. [Plot View](#plot-view)
 6. [Math Signals](#math-signals)
-7. [Library Management](#library-management)
-8. [Export & Import Libraries](#export--import-libraries)
-9. [Status Bar Reference](#status-bar-reference)
-10. [Keyboard Shortcuts](#keyboard-shortcuts)
-11. [Persisted State](#persisted-state)
-12. [Troubleshooting](#troubleshooting)
+7. [Export CSV](#export-csv)
+8. [Library Management](#library-management)
+9. [Export & Import Libraries](#export--import-libraries)
+10. [Status Bar Reference](#status-bar-reference)
+11. [Keyboard Shortcuts](#keyboard-shortcuts)
+12. [Persisted State](#persisted-state)
+13. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -323,6 +324,36 @@ Saving a Math signal on the Math screen recomputes the plot, so changes show str
   - **Cancel import**: nothing is added.
 
 A `.cvmath` file is pretty-printed JSON: `format` (`"candata-math"`), `format_version` (currently `1`), `exported_at`, and `signals`, each with its name, unit, equation and time mode. Files from a newer version of CANdata, or with invalid or repeated names, are refused.
+
+---
+
+## Export CSV
+
+**File → Export CSV...** saves decoded signal values to a `.csv` file, sampled at a fixed time step. Values are scaled by the DBC, the same as in the plot. Math signals are included. The menu item is dimmed until a log is loaded.
+
+The dialog asks for:
+
+- **Time range**
+  - **Entire log**: from the first CAN/LIN frame to the last.
+  - **Displayed window**: the time span the plot shows (the zoom window, or all plotted data when not zoomed).
+- **Signals**
+  - **All signals**: every DBC/LDF signal of the active library that has data in the log, plus every Math signal. Signals that never appear in the log are left out.
+  - **Displayed signals**: the signals in the plot window on screen, in lane order.
+- **Time step**: the time between rows, in seconds (for example `0.01` for 100 rows per second).
+- **Time**
+  - **Absolute**: times are seconds since 1970-01-01 UTC, the same instant the plot shows.
+  - **Start at 0**: the first row is at time 0, and the start of the range is subtracted from every row.
+
+Below the choices, the dialog shows how many rows will be written. Press **Export...** (or Enter in the time step box), then choose where to save. The file is written in the background, and the status bar says when it is done.
+
+### File layout
+
+- **Row 1:** the message names: empty above the time, then the DBC message (or LDF frame) of each signal, or `Math` for a Math signal. When the same message and signal are on two channels, the bus and channel are added to the message name, such as `Vehicle (CAN 2)`.
+- **Row 2:** the signal names: `Time`, then each signal's name.
+- **Row 3:** the units: `s`, then each signal's unit (empty when it has none).
+- **Every other row:** the time, then each signal's latest value at or before that time (sample and hold). A cell is empty until the signal's first frame. When exporting the displayed window, the value from just before the window is carried into the first row.
+
+The time has as many decimal places as the time step. DBC signals use the decimal places of their factor and offset, Math signals their **Decimals** setting, and LIN signals none. A Math signal that can't be computed with the active library is left out, and the status bar names it. One export can write up to 50,000,000 rows; use a larger time step for more.
 
 ---
 

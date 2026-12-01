@@ -7,6 +7,7 @@ mod app;
 mod axis_ticks;
 mod config;
 mod controllers;
+mod csv_export;
 mod domain;
 mod handlers;
 mod library;

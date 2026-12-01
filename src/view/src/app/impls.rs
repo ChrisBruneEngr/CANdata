@@ -149,6 +149,7 @@ impl CanDataApp {
             signal_set_name_input: None,
             math_store: crate::library::math_signals::load_math_signal_store(None),
             math: Default::default(),
+            csv_export: Default::default(),
         };
 
         // 🔧 Load the configuration at startup
