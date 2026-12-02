@@ -51,7 +51,7 @@ pub fn format_bytes(n: u64) -> String {
 /// Render the left-side file segment.
 ///
 /// Five states (by `app.files.len()` × `app.blf_parse_errors.is_empty()`):
-///   - 0 files            → `📂 No file loaded — File > Open BLF...` (display only)
+///   - 0 files            → `📂 No file loaded — File > Open Log...` (display only)
 ///   - 1 file, no errors  → `📂 <file_name>` (display only)
 ///   - 1 file, errors     → `📂 <file_name> ⚠️` (clickable, opens the files popover)
 ///   - ≥2 files, no errors → `📂 N files` (clickable, opens the files popover)
@@ -69,7 +69,7 @@ fn render_file_segment(app: &CanDataApp, view: Entity<CanDataApp>) -> impl IntoE
     let clickable = files_count >= 1 && (files_count >= 2 || has_errors);
 
     let label = if files_count == 0 {
-        "No file loaded — File > Open BLF...".to_string()
+        "No file loaded — File > Open Log...".to_string()
     } else if files_count >= 2 {
         format!("{} files", files_count)
     } else {
@@ -235,7 +235,7 @@ fn render_blf_errors_popover(app: &CanDataApp, view: Entity<CanDataApp>) -> Opti
                                     .text_color(colors::TEXT_PRIMARY)
                                     .text_sm()
                                     .font_weight(FontWeight::SEMIBOLD)
-                                    .child(format!("BLF parse errors ({})", errors_count)),
+                                    .child(format!("Log parse errors ({})", errors_count)),
                             )
                             .child(
                                 div()

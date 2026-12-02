@@ -1,6 +1,6 @@
 # CANdata User Guide
 
-A practical manual for using CANdata — the BLF log viewer, signal plotter, and DBC/LDF library manager.
+A practical manual for using CANdata — the BLF and MF4 log viewer, signal plotter, and DBC/LDF library manager.
 
 ---
 
@@ -8,7 +8,7 @@ A practical manual for using CANdata — the BLF log viewer, signal plotter, and
 
 1. [Quick Start](#quick-start)
 2. [Window Layout](#window-layout)
-3. [Loading BLF Files](#loading-blf-files)
+3. [Loading Log Files](#loading-log-files)
 4. [Log View](#log-view)
 5. [Plot View](#plot-view)
 6. [Math Signals](#math-signals)
@@ -25,7 +25,7 @@ A practical manual for using CANdata — the BLF log viewer, signal plotter, and
 ## Quick Start
 
 1. **Launch** the app.
-2. Click **File → Open BLF…** in the top bar and pick a `.blf` (or `.bin`) file.
+2. Click **File → Open Log…** in the top bar and pick a `.blf` (or `.bin`) or `.mf4` file.
    - Files larger than 1 GB trigger a confirmation dialog.
 3. The default **Log** view shows decoded messages. Switch to **Plot** in the bottom-left of the status bar to plot signals.
 4. On first plot, if no DBC/LDF library is active, the **Select signal library** overlay appears — pick a library version to decode signals.
@@ -58,17 +58,27 @@ To compute new signals from decoded ones, see [Math Signals](#math-signals).
 
 ---
 
-## Loading BLF Files
+## Loading Log Files
 
 Open the **File** dropdown in the top bar. Two options:
 
-### Open BLF…
+### Open Log…
 
-Replaces the currently loaded file with a single new one. Filtered to `.blf` / `.bin`. Files > 1 GB trigger a confirmation prompt.
+Replaces the currently loaded file with a single new one. Filtered to `.blf` / `.bin` / `.mf4` / `.mdf`. Files > 1 GB trigger a confirmation prompt.
 
-### Open Multiple BLF…
+### Open Multiple Logs…
 
-Appends multiple files to the current session. Each file is loaded in parallel, then merged on a shared timeline. The total size limit (> 1 GB combined) triggers a confirmation prompt.
+Appends multiple files to the current session. BLF and MF4 files can be mixed. Each file is loaded in parallel, then merged on a shared timeline. The total size limit (> 1 GB combined) triggers a confirmation prompt.
+
+### MF4 (MDF 4) files
+
+CANdata reads the **raw CAN frames** in an MDF 4 file: the `CAN_DataFrame` channel groups a bus logger writes, or that asammdf keeps when it saves raw bus data. Each frame becomes a log message just as in a BLF file, so DBC decoding, plots, Math signals and CSV export work the same way.
+
+- **Channels** come from each frame's `BusChannel` value, so a file whose groups log buses 5 and 6 shows channels 5 and 6. Activate the DBC for each of those channels. A file without `BusChannel` numbers its CAN groups 1, 2, … in file order.
+- **Times** start from the recording start in the file header, shown as the logger's local time.
+- **Extended IDs** and **Tx/Rx** direction are kept. CAN FD frames show as `CAN_FD64`.
+- A file that holds **only decoded signals** (no `CAN_DataFrame` groups) can't be opened; the status bar says so.
+- Not supported: MDF 3 files, files the logger never finalized, LIN or other bus frames in MDF, and variable-length frame data. Each is reported by name rather than loaded partly.
 
 ### During loading
 
@@ -90,14 +100,14 @@ Click the **file segment** in the status bar (left side) when ≥ 2 files are lo
 
 ## Log View
 
-Default view after loading a BLF. Shows one row per CAN/LIN message.
+Default view after loading a log. Shows one row per CAN/LIN message.
 
 ### Columns
 
 | Column   | Behavior |
 |----------|----------|
 | **#**    | Row index. |
-| **TIME** | Absolute (`YYYY-MM-DD HH:MM:SS.ffffff`) when the BLF has a start time; relative seconds otherwise. |
+| **TIME** | Absolute (`YYYY-MM-DD HH:MM:SS.ffffff`) when the file has a start time; relative seconds otherwise. |
 | **CH**   | Channel number. Click ⚙ next to the header to open the channel filter dropdown; click ✓ to clear the filter. |
 | **TYPE** | Color-coded: CAN/CAN2 green, CAN_ERR red, CAN_FD/CAN_FD64 purple, CAN_OV amber, LIN/LIN2 blue. |
 | **ID**   | Message ID. The small pill next to the label shows the current base: **DEC** (decimal, e.g. `416`; the default) or **HEX** (e.g. `0x1A0`, at least three hex digits). Click the label or the pill to switch. The base applies to the log rows and the ID filter dropdown and resets to DEC when CANdata restarts. Click ⚙ to open the ID filter dropdown; when a filter is active the icon shows ✓, and clicking it clears the filter. |
@@ -116,7 +126,7 @@ Both filters combine with AND when both are set.
 
 ### Empty state
 
-Shows *"No log file loaded. Use File → Open BLF... to load a log file."*
+Shows *"No log file loaded. Use File → Open Log... to load a BLF or MF4 file."*
 
 ---
 
@@ -169,7 +179,7 @@ The cursor clears when a different log is loaded or the window is maximized or r
 
 ### Time display
 
-X-axis labels use absolute `YYYY-MM-DD HH:MM:SS.mmm` when the BLF has a start time; otherwise relative seconds from the first message.
+X-axis labels use absolute `YYYY-MM-DD HH:MM:SS.mmm` when the file has a start time; otherwise relative seconds from the first message.
 
 ### Lanes
 
@@ -459,7 +469,7 @@ The 24-px bar at the bottom of the window.
 | Segment | Description |
 |---|---|
 | **Log / Plot toggle** | Switches between Log and Plot views. Active button gets the primary-color background. |
-| **File** | `📂 No file loaded — File > Open BLF...` (empty), `📂 <name>` (1 file, no errors), `📂 <name> ⚠️` (1 file with errors), `📂 N files` (≥2 files, no errors), or `📂 N files ⚠️` (≥2 files with errors). Click the segment to open the Loaded Files popover when clickable. ⚠️ is yellow. |
+| **File** | `📂 No file loaded — File > Open Log...` (empty), `📂 <name>` (1 file, no errors), `📂 <name> ⚠️` (1 file with errors), `📂 N files` (≥2 files, no errors), or `📂 N files ⚠️` (≥2 files with errors). Click the segment to open the Loaded Files popover when clickable. ⚠️ is yellow. |
 | **BLF progress** | `consumed / total (pct)` while parsing. Yellow below 100%, secondary text at 100%. |
 | **msgs** | Total loaded message count. |
 | **DBC** | Number of loaded DBC databases. |
@@ -476,7 +486,7 @@ The 24-px bar at the bottom of the window.
 
 ### Loaded Files popover
 
-Triggered by clicking the file segment when clickable. See [Loading BLF Files](#loading-blf-files) for details.
+Triggered by clicking the file segment when clickable. See [Loading Log Files](#loading-log-files) for details.
 
 ---
 
@@ -555,7 +565,7 @@ Because of this, install CANdata somewhere you can write to (the default per-use
 
 ### In-memory only (not persisted)
 
-Loaded BLF messages, decoded DBC/LDF databases, plot zoom state, and selected signals survive a window maximize/restore (saved in `RuntimeState`), but are **not** written to disk — they're lost when the app quits.
+Loaded log messages, decoded DBC/LDF databases, plot zoom state, and selected signals survive a window maximize/restore (saved in `RuntimeState`), but are **not** written to disk — they're lost when the app quits.
 
 ---
 
@@ -593,4 +603,4 @@ The channel points at an `http://` or `https://` URL, probably left over from th
 
 ### Changes don't persist across restarts
 
-Library / version / channel changes and active state are saved automatically. Loaded BLF files and plot state are not — reload the file after restarting.
+Library / version / channel changes and active state are saved automatically. Loaded log files and plot state are not — reload the file after restarting.
