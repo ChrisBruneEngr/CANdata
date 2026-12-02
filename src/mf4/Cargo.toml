@@ -1,0 +1,8 @@
+[package]
+name = "mf4"
+version = "0.1.0"
+edition = "2024"
+description = "Reads raw CAN frames from ASAM MDF 4 (.mf4) bus-logging files"
+
+[dependencies]
+flate2 = "1.0"

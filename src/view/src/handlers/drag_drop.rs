@@ -1,22 +1,18 @@
-//! Drag-and-drop BLF loading — entry point and path helpers.
+//! Drag-and-drop log loading (BLF and MDF 4) — entry point and path helpers.
 //!
 //! `handle_drop` is called from the in-window `.on_drop` handler in
 //! `impls_rendering.rs`.
 
+use crate::domain::log_file::{DROP_EXTENSIONS, has_extension, read_log_file};
 use std::path::PathBuf;
 
-/// Filter paths: keep `.blf` (case-insensitive), return the rest as
+/// Filter paths: keep log files (`.blf`, `.mf4`, `.mdf`, any case), return the rest as
 /// skipped-name strings (file_name only, not full path).
-pub fn filter_blf_paths(paths: Vec<PathBuf>) -> (Vec<PathBuf>, Vec<String>) {
+pub fn filter_log_paths(paths: Vec<PathBuf>) -> (Vec<PathBuf>, Vec<String>) {
     let mut accepted = Vec::new();
     let mut skipped = Vec::new();
     for p in paths {
-        let is_blf = p
-            .extension()
-            .and_then(|e| e.to_str())
-            .map(|e| e.eq_ignore_ascii_case("blf"))
-            .unwrap_or(false);
-        if is_blf {
+        if has_extension(&p, DROP_EXTENSIONS) {
             accepted.push(p);
         } else if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
             skipped.push(name.to_string());
@@ -26,24 +22,20 @@ pub fn filter_blf_paths(paths: Vec<PathBuf>) -> (Vec<PathBuf>, Vec<String>) {
 }
 
 /// Expand top-level folders one level deep. For each directory in
-/// `paths`, list immediate `.blf` children (no recursion). Non-dir
-/// paths pass through unchanged. Returns (collected BLF paths, summary
+/// `paths`, list immediate log-file children (no recursion). Non-dir
+/// paths pass through unchanged. Returns (collected log paths, summary
 /// lines for status_msg).
 pub fn expand_folders(paths: Vec<PathBuf>) -> (Vec<PathBuf>, Vec<String>) {
     let mut out = Vec::new();
     let mut summaries = Vec::new();
     for p in paths {
         if p.is_dir() {
-            let mut blf_in_dir: Vec<PathBuf> = match std::fs::read_dir(&p) {
+            let mut logs_in_dir: Vec<PathBuf> = match std::fs::read_dir(&p) {
                 Ok(rd) => rd
                     .filter_map(|e| e.ok())
                     .map(|e| e.path())
                     .filter(|c| {
-                        c.is_file()
-                            && c.extension()
-                                .and_then(|e| e.to_str())
-                                .map(|e| e.eq_ignore_ascii_case("blf"))
-                                .unwrap_or(false)
+                        c.is_file() && has_extension(c, DROP_EXTENSIONS)
                     })
                     .collect(),
                 Err(err) => {
@@ -51,14 +43,14 @@ pub fn expand_folders(paths: Vec<PathBuf>) -> (Vec<PathBuf>, Vec<String>) {
                     continue;
                 }
             };
-            let n = blf_in_dir.len();
+            let n = logs_in_dir.len();
             if n == 0 {
-                summaries.push(format!("Folder had no BLF files: {}", p.display()));
+                summaries.push(format!("Folder had no log files: {}", p.display()));
             } else {
-                summaries.push(format!("Expanded folder: {} ({} BLF found)", p.display(), n));
+                summaries.push(format!("Expanded folder: {} ({} log files found)", p.display(), n));
             }
-            blf_in_dir.sort();
-            out.extend(blf_in_dir);
+            logs_in_dir.sort();
+            out.extend(logs_in_dir);
         } else {
             out.push(p);
         }
@@ -69,7 +61,7 @@ pub fn expand_folders(paths: Vec<PathBuf>) -> (Vec<PathBuf>, Vec<String>) {
 /// Entry point. Called from the window's `.on_drop` handler.
 ///
 /// Pipeline:
-/// 1. Filter to .blf + expand top-level folders.
+/// 1. Filter to log files + expand top-level folders.
 /// 2. status_msg summaries for skipped/expanded.
 /// 3. Large-file guard: total > 1 GB → Yes/No dialog; No → abort.
 /// 4. If a load is in flight, cancel it and queue the paths to
@@ -81,8 +73,8 @@ pub fn handle_drop(
     cx: &mut gpui::Context<crate::app::CanDataApp>,
     paths: Vec<PathBuf>,
 ) {
-    let (blf_paths, skipped) = filter_blf_paths(paths);
-    let (blf_paths, folder_summaries) = expand_folders(blf_paths);
+    let (log_paths, skipped) = filter_log_paths(paths);
+    let (log_paths, folder_summaries) = expand_folders(log_paths);
 
     let mut msgs: Vec<String> = Vec::new();
     if !skipped.is_empty() {
@@ -93,7 +85,7 @@ pub fn handle_drop(
             String::new()
         };
         msgs.push(format!(
-            "Skipped {} non-BLF file(s): {}{}",
+            "Skipped {} file(s) that are not BLF or MF4 logs: {}{}",
             skipped.len(),
             names,
             extra
@@ -105,13 +97,13 @@ pub fn handle_drop(
         cx.notify();
     }
 
-    if blf_paths.is_empty() {
+    if log_paths.is_empty() {
         return;
     }
 
     // Large-file guard (> 1 GB)
     const FILE_SIZE_THRESHOLD: u64 = 1_000_000_000;
-    let total_size: u64 = blf_paths
+    let total_size: u64 = log_paths
         .iter()
         .filter_map(|p| std::fs::metadata(p).ok())
         .map(|m| m.len())
@@ -119,13 +111,13 @@ pub fn handle_drop(
 
     if total_size > FILE_SIZE_THRESHOLD {
         let view_handle = cx.entity().clone();
-        let paths_for_dialog = blf_paths.clone();
+        let paths_for_dialog = log_paths.clone();
         cx.spawn(async move |this, cx| {
             let _ = this;
             let confirmed = rfd::AsyncMessageDialog::new()
                 .set_title("Large File Warning")
                 .set_description(&format!(
-                    "You are about to load {:.2} GB of BLF files. This may take significant time and memory. Continue?",
+                    "You are about to load {:.2} GB of log files. This may take significant time and memory. Continue?",
                     total_size as f64 / 1_000_000_000.0
                 ))
                 .set_buttons(rfd::MessageButtons::YesNo)
@@ -150,24 +142,24 @@ pub fn handle_drop(
         return;
     }
 
-    start_load_or_queue(app, cx, blf_paths);
+    start_load_or_queue(app, cx, log_paths);
 }
 
 /// Decide: if a load is in flight, cancel it and queue; else start now.
 fn start_load_or_queue(
     app: &mut crate::app::CanDataApp,
     cx: &mut gpui::Context<crate::app::CanDataApp>,
-    blf_paths: Vec<PathBuf>,
+    log_paths: Vec<PathBuf>,
 ) {
     if let Some(p) = &mut app.loading_progress {
         // Cancel in-flight; queue for next tick drain.
         p.is_cancelled = true;
-        app.pending_drop_paths.extend(blf_paths);
+        app.pending_drop_paths.extend(log_paths);
         return;
     }
     // No load in flight — clear and start now.
     app.remove_all_files();
-    start_concurrent_load(app, cx, blf_paths);
+    start_concurrent_load(app, cx, log_paths);
 }
 
 /// Concurrent load pipeline (reuses the existing multi-file menu path).
@@ -177,7 +169,6 @@ fn start_concurrent_load(
     paths: Vec<PathBuf>,
 ) {
     use crate::app::LoadingProgress;
-    use blf::read_blf_from_file;
 
     let total = paths.len();
     app.loading_progress = Some(LoadingProgress {
@@ -194,8 +185,7 @@ fn start_concurrent_load(
         let mut tasks = Vec::new();
         for path in paths.clone() {
             let task = cx.background_executor().spawn(async move {
-                let result = read_blf_from_file(&path)
-                    .map_err(|e| anyhow::Error::msg(format!("{:?}", e)));
+                let result = read_log_file(&path);
                 (path, result)
             });
             tasks.push(task);
@@ -274,25 +264,27 @@ mod tests {
     }
 
     #[test]
-    fn filter_blf_paths_keeps_blf_case_insensitive() {
+    fn filter_log_paths_keeps_blf_and_mf4_case_insensitive() {
         let tmp = TempDir::new().unwrap();
         let a = tmp.path().join("a.blf");
         let b = tmp.path().join("b.BLF");
         let c = tmp.path().join("c.bin");
-        touch(&a);
-        touch(&b);
-        touch(&c);
-        let (accepted, skipped) = filter_blf_paths(vec![a, b, c]);
-        assert_eq!(accepted.len(), 2);
+        let d = tmp.path().join("d.MF4");
+        let e = tmp.path().join("e.mdf");
+        for p in [&a, &b, &c, &d, &e] {
+            touch(p);
+        }
+        let (accepted, skipped) = filter_log_paths(vec![a, b, c, d, e]);
+        assert_eq!(accepted.len(), 4);
         assert_eq!(skipped, vec!["c.bin".to_string()]);
     }
 
     #[test]
-    fn filter_blf_paths_handles_no_extension() {
+    fn filter_log_paths_handles_no_extension() {
         let tmp = TempDir::new().unwrap();
         let p = tmp.path().join("readme");
         touch(&p);
-        let (accepted, skipped) = filter_blf_paths(vec![p]);
+        let (accepted, skipped) = filter_log_paths(vec![p]);
         assert!(accepted.is_empty());
         assert_eq!(skipped, vec!["readme".to_string()]);
     }
@@ -301,12 +293,13 @@ mod tests {
     fn expand_folders_one_level_only_no_recurse() {
         let tmp = TempDir::new().unwrap();
         touch(&tmp.path().join("a.blf"));
-        touch(&tmp.path().join("b.blf"));
+        touch(&tmp.path().join("b.mf4"));
+        touch(&tmp.path().join("notes.txt"));
         touch(&tmp.path().join("sub/c.blf"));
         let (paths, summaries) = expand_folders(vec![tmp.path().to_path_buf()]);
-        assert_eq!(paths.len(), 2, "subfolder BLF must not be recursed");
+        assert_eq!(paths.len(), 2, "subfolder logs must not be recursed");
         assert_eq!(summaries.len(), 1);
-        assert!(summaries[0].contains("2 BLF found"));
+        assert!(summaries[0].contains("2 log files found"));
     }
 
     #[test]
@@ -316,7 +309,7 @@ mod tests {
         fs::create_dir_all(&empty).unwrap();
         let (paths, summaries) = expand_folders(vec![empty]);
         assert!(paths.is_empty());
-        assert!(summaries[0].contains("Folder had no BLF files"));
+        assert!(summaries[0].contains("Folder had no log files"));
     }
 
     #[test]

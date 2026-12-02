@@ -29,6 +29,9 @@ pub enum BlfParseError {
         inner: Box<BlfParseError>,
         ctx: String,
     },
+    /// A problem described in words, e.g. a warning from reading another
+    /// log format into a `BlfResult`.
+    Message(String),
 }
 
 impl BlfParseError {
@@ -90,6 +93,7 @@ impl fmt::Display for BlfParseError {
             BlfParseError::UnexpectedData => {
                 write!(f, "Unexpected data encountered during parsing")
             }
+            BlfParseError::Message(message) => write!(f, "{message}"),
         }
     }
 }

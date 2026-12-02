@@ -858,6 +858,7 @@ dependencies = [
  "gpui",
  "gpui-component",
  "log",
+ "mf4",
  "parser",
  "raw-window-handle",
  "resvg",
@@ -3342,6 +3343,13 @@ dependencies = [
  "log",
  "objc",
  "paste",
+]
+
+[[package]]
+name = "mf4"
+version = "0.1.0"
+dependencies = [
+ "flate2",
 ]
 
 [[package]]

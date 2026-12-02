@@ -6,7 +6,7 @@
 use super::state::{AppView, CanDataApp, ScrollbarDragState};
 use crate::ChannelType;
 use crate::rendering::{calculate_column_widths, render_message_row_static_with_widths};
-use blf::{LogObject, read_blf_from_file};
+use blf::LogObject;
 use gpui::{prelude::*, *};
 use gpui_component::input::InputState;
 
@@ -632,7 +632,7 @@ impl CanDataApp {
                                     div()
                                         .text_lg()
                                         .text_color(rgb(0x6b7280))
-                                        .child("No log file loaded. Use File → Open BLF... to load a log file.")
+                                        .child("No log file loaded. Use File → Open Log... to load a BLF or MF4 file.")
                                 )
                         )
                     })
@@ -1837,7 +1837,7 @@ impl Render for CanDataApp {
                         .on_mouse_down(gpui::MouseButton::Left, |_event, _window, cx| {
                             cx.stop_propagation();
                         })
-                        // Open BLF
+                        // Open Log (BLF or MF4)
                         .child(
                             div()
                                 .px_3()
@@ -1857,7 +1857,7 @@ impl Render for CanDataApp {
                                         let view = view.clone();
                                         cx.spawn(async move |cx| {
                                             if let Some(file) = rfd::AsyncFileDialog::new()
-                                                .add_filter("BLF Files", &["blf", "bin"])
+                                                .add_filter("Log Files", crate::domain::log_file::DIALOG_EXTENSIONS)
                                                 .pick_file()
                                                 .await
                                             {
@@ -1885,15 +1885,13 @@ impl Render for CanDataApp {
 
                                                 let _ = cx.update(|cx| {
                                                     view.update(cx, |view, _| {
-                                                        view.status_msg = "Loading BLF...".into();
+                                                        view.status_msg = "Loading log...".into();
                                                     });
                                                 });
                                                 let result = cx
                                                     .background_executor()
                                                     .spawn(async move {
-                                                        read_blf_from_file(&path_for_load).map_err(|e| {
-                                                            anyhow::Error::msg(format!("{:?}", e))
-                                                        })
+                                                        crate::domain::log_file::read_log_file(&path_for_load)
                                                     })
                                                     .await;
                                                 let _ = cx.update(|cx| {
@@ -1908,9 +1906,9 @@ impl Render for CanDataApp {
                                         .detach();
                                     }
                                 })
-                                .child("Open BLF..."),
+                                .child("Open Log..."),
                         )
-                        // Open Multiple BLF... (multi-select append)
+                        // Open Multiple Logs... (multi-select append)
                         .child(
                             div()
                                 .px_3()
@@ -1930,7 +1928,7 @@ impl Render for CanDataApp {
                                         let view = view.clone();
                                         cx.spawn(async move |cx| {
                                             let files = rfd::AsyncFileDialog::new()
-                                                .add_filter("BLF Files", &["blf", "bin"])
+                                                .add_filter("Log Files", crate::domain::log_file::DIALOG_EXTENSIONS)
                                                 .pick_files()
                                                 .await;
                                             if let Some(files) = files {
@@ -1948,7 +1946,7 @@ impl Render for CanDataApp {
                                                     let confirmed = rfd::AsyncMessageDialog::new()
                                                         .set_title("Large File Warning")
                                                         .set_description(&format!(
-                                                            "You are about to load {:.2} GB of BLF files. This may take significant time and memory. Continue?",
+                                                            "You are about to load {:.2} GB of log files. This may take significant time and memory. Continue?",
                                                             total_size as f64 / 1_000_000_000.0
                                                         ))
                                                         .set_buttons(rfd::MessageButtons::YesNo)
@@ -1986,9 +1984,7 @@ impl Render for CanDataApp {
                                                 for path in paths.clone() {
                                                     let path = path.clone();
                                                     let task = cx.background_executor().spawn(async move {
-                                                        let result = read_blf_from_file(&path).map_err(|e| {
-                                                            anyhow::Error::msg(format!("{:?}", e))
-                                                        });
+                                                        let result = crate::domain::log_file::read_log_file(&path);
                                                         (path, result)
                                                     });
                                                     tasks.push(task);
@@ -2011,7 +2007,7 @@ impl Render for CanDataApp {
                                         .detach();
                                     }
                                 })
-                                .child("Open Multiple BLF..."),
+                                .child("Open Multiple Logs..."),
                         )
                         // Separator
                         .child(div().h(px(1.)).mx_2().my_1().bg(rgb(0x45475a)))
