@@ -1,6 +1,6 @@
 # CANdata User Guide
 
-A practical manual for using CANdata — the BLF and MF4 log viewer, signal plotter, and DBC/LDF library manager.
+A practical manual for using CANdata — the BLF, MF4 and TRC log viewer, signal plotter, and DBC/LDF library manager.
 
 ---
 
@@ -25,7 +25,7 @@ A practical manual for using CANdata — the BLF and MF4 log viewer, signal plot
 ## Quick Start
 
 1. **Launch** the app.
-2. Click **File → Open Log…** in the top bar and pick a `.blf` (or `.bin`) or `.mf4` file.
+2. Click **File → Open Log…** in the top bar and pick a `.blf` (or `.bin`), `.mf4` or `.trc` file.
    - Files larger than 1 GB trigger a confirmation dialog.
 3. The default **Log** view shows decoded messages. Switch to **Plot** in the bottom-left of the status bar to plot signals.
 4. On first plot, if no DBC/LDF library is active, the **Select signal library** overlay appears — pick a library version to decode signals.
@@ -64,11 +64,11 @@ Open the **File** dropdown in the top bar. Two options:
 
 ### Open Log…
 
-Replaces the currently loaded file with a single new one. Filtered to `.blf` / `.bin` / `.mf4` / `.mdf`. Files > 1 GB trigger a confirmation prompt.
+Replaces the currently loaded file with a single new one. Filtered to `.blf` / `.bin` / `.mf4` / `.mdf` / `.trc`. Files > 1 GB trigger a confirmation prompt.
 
 ### Open Multiple Logs…
 
-Appends multiple files to the current session. BLF and MF4 files can be mixed. Each file is loaded in parallel, then merged on a shared timeline. The total size limit (> 1 GB combined) triggers a confirmation prompt.
+Appends multiple files to the current session. BLF, MF4 and TRC files can be mixed. Each file is loaded in parallel, then merged on a shared timeline. The total size limit (> 1 GB combined) triggers a confirmation prompt.
 
 ### MF4 (MDF 4) files
 
@@ -79,6 +79,16 @@ CANdata reads the **raw CAN frames** in an MDF 4 file: the `CAN_DataFrame` chann
 - **Extended IDs** and **Tx/Rx** direction are kept. CAN FD frames show as `CAN_FD64`.
 - A file that holds **only decoded signals** (no `CAN_DataFrame` groups) can't be opened; the status bar says so.
 - Not supported: MDF 3 files, files the logger never finalized, LIN or other bus frames in MDF, and variable-length frame data. Each is reported by name rather than loaded partly.
+
+### TRC (PCAN trace) files
+
+CANdata reads the trace files PEAK's PCAN-View and PCAN-Explorer write, in every format version PEAK documents: 1.0, 1.1, 1.2, 1.3, 2.0, 2.1 and 3.0. The version comes from the file's `$FILEVERSION` line (a file without one is version 1.0).
+
+- **Channels** come from the file's bus column (versions 1.2, 1.3 and 2.1 onward). A file with no bus column shows everything on channel 1.
+- **Times** start from the file's `$STARTTIME`, or its `Start time:` comment for version 1.0 files, shown as the logger's local time.
+- **Shown:** CAN, CAN FD and J1939 frames up to 64 bytes, with extended IDs and Tx/Rx kept. Error frames, error notifications and protocol exceptions show as `CAN_ERR`, overload frames as `CAN_OV`. Remote requests show with no data, so no signals are decoded from them.
+- **Not shown:** hardware status changes, error counter changes, error warnings, user events, CAN XL frames and J1939 messages longer than 64 bytes. They are read but left out; the app log counts them.
+- A line that can't be read is skipped and reported as a parse error (the first 20, then a count); the rest of the file still loads. A file fails to load only if its header is unusable, its version is unknown, or no line can be read.
 
 ### During loading
 
@@ -126,7 +136,7 @@ Both filters combine with AND when both are set.
 
 ### Empty state
 
-Shows *"No log file loaded. Use File → Open Log... to load a BLF or MF4 file."*
+Shows *"No log file loaded. Use File → Open Log... to load a BLF, MF4 or TRC file."*
 
 ---
 

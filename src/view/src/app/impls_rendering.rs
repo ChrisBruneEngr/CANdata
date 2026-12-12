@@ -632,7 +632,7 @@ impl CanDataApp {
                                     div()
                                         .text_lg()
                                         .text_color(rgb(0x6b7280))
-                                        .child("No log file loaded. Use File → Open Log... to load a BLF or MF4 file.")
+                                        .child("No log file loaded. Use File → Open Log... to load a BLF, MF4 or TRC file.")
                                 )
                         )
                     })
@@ -1837,7 +1837,7 @@ impl Render for CanDataApp {
                         .on_mouse_down(gpui::MouseButton::Left, |_event, _window, cx| {
                             cx.stop_propagation();
                         })
-                        // Open Log (BLF or MF4)
+                        // Open Log (BLF, MF4 or TRC)
                         .child(
                             div()
                                 .px_3()

@@ -867,6 +867,7 @@ dependencies = [
  "serde_json",
  "smol",
  "tempfile",
+ "trc",
  "windows 0.61.3",
  "winres",
 ]
@@ -5881,6 +5882,10 @@ dependencies = [
  "tracing-core",
  "tracing-log",
 ]
+
+[[package]]
+name = "trc"
+version = "0.1.0"
 
 [[package]]
 name = "tree-sitter"
