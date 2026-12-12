@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "src/blf",
     "src/mf4",
+    "src/trc",
     "src/view",
     "src/parser",
 ]
