@@ -1,9 +1,10 @@
 //! Opening a log file of any supported format.
 //!
 //! The app works on `BlfResult`s. A BLF file is read as one directly. An MDF 4
-//! (`.mf4`) bus log is read by the `mf4` crate and a PCAN trace (`.trc`) by
-//! the `trc` crate; their frames are turned into the same CAN message objects
-//! a BLF file holds, so everything after loading treats all formats alike.
+//! (`.mf4`) bus log is read by the `mf4` crate, a PCAN trace (`.trc`) by the
+//! `trc` crate and a Vector ASCII log (`.asc`) by the `asc` crate; their
+//! frames are turned into the same CAN message objects a BLF file holds, so
+//! everything after loading treats all formats alike.
 
 use crate::rendering::message::CAN_ID_EXTENDED_FLAG;
 use blf::{
@@ -15,16 +16,19 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Extensions offered in the Open dialogs.
-pub const DIALOG_EXTENSIONS: &[&str] = &["blf", "bin", "mf4", "mdf", "trc"];
+pub const DIALOG_EXTENSIONS: &[&str] = &["blf", "bin", "mf4", "mdf", "trc", "asc"];
 
 /// Extensions accepted when files or folders are dropped on the window.
-pub const DROP_EXTENSIONS: &[&str] = &["blf", "mf4", "mdf", "trc"];
+pub const DROP_EXTENSIONS: &[&str] = &["blf", "mf4", "mdf", "trc", "asc"];
 
 /// Extensions read as MDF rather than BLF.
 const MDF_EXTENSIONS: &[&str] = &["mf4", "mdf"];
 
 /// Extensions read as PCAN trace files.
 const TRC_EXTENSIONS: &[&str] = &["trc"];
+
+/// Extensions read as Vector ASCII logs.
+const ASC_EXTENSIONS: &[&str] = &["asc"];
 
 /// The channel given to trace records whose file has no bus column.
 const TRC_DEFAULT_CHANNEL: u16 = 1;
@@ -44,7 +48,7 @@ pub fn has_extension(path: &Path, extensions: &[&str]) -> bool {
         .is_some_and(|e| extensions.iter().any(|x| e.eq_ignore_ascii_case(x)))
 }
 
-/// Read a BLF, MDF 4 or PCAN trace log file.
+/// Read a BLF, MDF 4, PCAN trace or Vector ASCII log file.
 pub fn read_log_file(path: &Path) -> anyhow::Result<BlfResult> {
     let bytes_total = || std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
     if has_extension(path, MDF_EXTENSIONS) {
@@ -53,6 +57,9 @@ pub fn read_log_file(path: &Path) -> anyhow::Result<BlfResult> {
     } else if has_extension(path, TRC_EXTENSIONS) {
         let log = trc::read_trc(path).map_err(|e| anyhow::anyhow!("{e}"))?;
         Ok(trc_log_to_blf_result(log, bytes_total()))
+    } else if has_extension(path, ASC_EXTENSIONS) {
+        let log = asc::read_asc(path).map_err(|e| anyhow::anyhow!("{e}"))?;
+        Ok(asc_log_to_blf_result(log, bytes_total()))
     } else {
         read_blf_from_file(path).map_err(|e| anyhow::Error::msg(format!("{e:?}")))
     }
@@ -202,6 +209,62 @@ pub fn trc_log_to_blf_result(log: trc::TrcLog, bytes_total: u64) -> BlfResult {
         log::info!("trace records not shown: {}", counts.join(", "));
     }
     result
+}
+
+/// Turn the CAN events of a Vector ASCII log into the result a BLF file of
+/// the same recording would give.
+///
+/// Frames become CAN messages, error frames CAN error frames. Remote requests
+/// keep their RTR flag but carry no data, so nothing is decoded from them.
+/// The result's errors are the lines the reader skipped; the count of other
+/// events (LIN, status, …) and a missing start time go to the log, as for
+/// trace files.
+pub fn asc_log_to_blf_result(log: asc::AscLog, bytes_total: u64) -> BlfResult {
+    if log.start_ns.is_none() {
+        log::info!("ASC file has no readable date; times are counted from the measurement start");
+    }
+    if log.other_events > 0 {
+        log::info!("ASC events not shown (not CAN): {}", log.other_events);
+    }
+    let records = log.records;
+    blf_result(
+        log.start_ns.unwrap_or(0),
+        log.warnings,
+        bytes_total,
+        |sub_ms_ns| {
+            records
+                .into_iter()
+                .map(|record| {
+                    let timestamp_ns = sub_ms_ns + record.time_ns;
+                    match record.kind {
+                        asc::RecordKind::Data(f) => {
+                            let frame = RawFrame {
+                                channel: record.channel,
+                                id: with_extended_flag(f.id, f.extended),
+                                tx: record.tx,
+                                remote: f.remote,
+                                fd: f.fd,
+                                brs: f.brs,
+                                esi: f.esi,
+                                dlc: f.dlc,
+                                data: f.data,
+                            };
+                            frame_to_object(frame, timestamp_ns)
+                        }
+                        asc::RecordKind::ErrorFrame => {
+                            let mut header = ObjectHeader::new_v1(ObjectType::CanError, 0);
+                            header.object_time_stamp = timestamp_ns;
+                            LogObject::CanErrorFrame(CanErrorFrame {
+                                header,
+                                channel: record.channel,
+                                length: 0,
+                            })
+                        }
+                    }
+                })
+                .collect()
+        },
+    )
 }
 
 /// The result a BLF file holding `objects` would give.
@@ -455,6 +518,8 @@ mod tests {
         assert!(!has_extension(Path::new("notes.txt"), DIALOG_EXTENSIONS));
         assert!(has_extension(Path::new("run.TRC"), DROP_EXTENSIONS));
         assert!(has_extension(Path::new("run.trc"), DIALOG_EXTENSIONS));
+        assert!(has_extension(Path::new("run.ASC"), DROP_EXTENSIONS));
+        assert!(has_extension(Path::new("run.asc"), DIALOG_EXTENSIONS));
     }
 
     /// A version 3.0 trace with one record of most kinds.
@@ -575,5 +640,81 @@ mod tests {
         std::fs::write(&path, ";$FILEVERSION=9.9\n").unwrap();
         let error = read_log_file(&path).unwrap_err().to_string();
         assert!(error.contains("version 9.9 is not supported"), "{error}");
+    }
+
+    const ASC_LOG: &str = "\
+date Thu May  1 11:10:43.250 am 2025
+base hex  timestamps absolute
+Begin Triggerblock
+   0.334048000 1  14EF2011x    Rx   d 8 04 7F 7F 7F 7F 00 00 FF
+   0.400000000 2  123          Tx   d 2 AA BB
+   0.500000000 2  100          Rx   r 4
+   0.600000000 CANFD 3 Rx 1A3 1 0 9 12 00 01 02 03 04 05 06 07 08 09 0A 0B 0 0 3000 0 0 0 0 0
+   0.700000000 1  ErrorFrame
+   0.800000000 1  Statistic: D 10 R 0
+   0.900000000 1  100          Rx   d 8 01
+End Triggerblock
+";
+
+    #[test]
+    fn asc_events_become_blf_objects() {
+        let log = asc::parse_asc(ASC_LOG.as_bytes()).unwrap();
+        let result = asc_log_to_blf_result(log, 1000);
+        assert_eq!(result.objects.len(), 5);
+
+        let LogObject::CanMessage(m) = &result.objects[0] else {
+            panic!("expected a CanMessage");
+        };
+        assert_eq!(
+            (m.id, m.channel, m.dlc, m.flags),
+            (0x14EF_2011 | CAN_ID_EXTENDED_FLAG, 1, 8, 0)
+        );
+        let LogObject::CanMessage(m) = &result.objects[1] else {
+            panic!("expected a CanMessage");
+        };
+        assert_eq!((m.id, m.channel, m.flags, m.dlc), (0x123, 2, 1, 2), "Tx");
+        let LogObject::CanMessage(m) = &result.objects[2] else {
+            panic!("expected a CanMessage");
+        };
+        assert_eq!((m.flags, m.dlc), (CAN_FLAG_RTR, 0), "RTR without data");
+        let LogObject::CanFdMessage64(m) = &result.objects[3] else {
+            panic!("expected a CanFdMessage64");
+        };
+        assert_eq!((m.channel, m.dlc, m.valid_data_bytes), (3, 9, 12));
+        assert_eq!(m.flags, FD_FLAG_EDL | FD_FLAG_BRS);
+        assert!(matches!(&result.objects[4], LogObject::CanErrorFrame(e) if e.channel == 1));
+
+        // The short frame on the last line is skipped and reported; the
+        // statistic line is not an error.
+        assert_eq!(result.errors.len(), 1);
+        assert!(
+            result.errors[0].to_string().contains("line 10 skipped"),
+            "{}",
+            result.errors[0]
+        );
+    }
+
+    #[test]
+    fn asc_times_are_absolute() {
+        let log = asc::parse_asc(ASC_LOG.as_bytes()).unwrap();
+        let result = asc_log_to_blf_result(log, 0);
+        let start = &result.file_stats.measurement_start_time;
+        assert_eq!(
+            (start.hour, start.minute, start.second, start.milliseconds),
+            (11, 10, 43, 250)
+        );
+        let segment = FileSegment::from_blf_result(result, 1, PathBuf::from("run.asc"));
+        let absolute = segment.start_ns + segment.messages[0].timestamp_nanos() as i64;
+        // 2025-05-01 11:10:43.250 plus 0.334048 s.
+        assert_eq!(absolute, 1_746_097_843_250_000_000 + 334_048_000);
+    }
+
+    #[test]
+    fn reports_asc_errors_in_words() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("empty.asc");
+        std::fs::write(&path, "date Thu May  1 11:10:43 am 2025\nbase hex\n").unwrap();
+        let error = read_log_file(&path).unwrap_err().to_string();
+        assert_eq!(error, "the ASC file holds no CAN frames");
     }
 }

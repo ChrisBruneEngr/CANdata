@@ -16,9 +16,9 @@
 
 ## Overview
 
-CANdata is a desktop tool for inspecting CAN bus recordings. It reads Vector BLF log files, MDF 4 (`.mf4`) bus logs and PEAK PCAN trace (`.trc`) files, decodes signals with DBC and LDF databases, and plots them in a GPU-accelerated interface built with Rust and [GPUI](https://gpui.rs/).
+CANdata is a desktop tool for inspecting CAN bus recordings. It reads Vector BLF log files, MDF 4 (`.mf4`) bus logs, PEAK PCAN trace (`.trc`) files and Vector ASCII (`.asc`) logs, decodes signals with DBC and LDF databases, and plots them in a GPU-accelerated interface built with Rust and [GPUI](https://gpui.rs/).
 
-A typical session: drop one or more `.blf`, `.mf4` or `.trc` recordings onto the window, activate the DBC for each channel, browse the decoded log, then plot the signals you care about and zoom in on the interesting parts.
+A typical session: drop one or more `.blf`, `.mf4`, `.trc` or `.asc` recordings onto the window, activate the DBC for each channel, browse the decoded log, then plot the signals you care about and zoom in on the interesting parts.
 
 CANdata runs on Windows 10 and 11 (x64). It is portable and makes no network connections.
 
@@ -30,6 +30,7 @@ CANdata runs on Windows 10 and 11 (x64). It is portable and makes no network con
 - Reads BLF recordings with CAN, CAN FD, LIN, FlexRay and Ethernet frames
 - Reads raw CAN and CAN FD frames from MDF 4 (`.mf4`) bus logs, such as those saved by asammdf
 - Reads PEAK PCAN trace (`.trc`) files, every format version from 1.0 to 3.0, as written by PCAN-View and PCAN-Explorer
+- Reads CAN and CAN FD frames from Vector ASCII (`.asc`) logs, as written by CANoe, CANalyzer and other loggers
 - Decodes signals with DBC (CAN) and LDF (LIN) databases
 - Fast loading: decompression runs in parallel across CPU cores
 - Filters the log by message ID and channel
@@ -51,8 +52,8 @@ CANdata runs on Windows 10 and 11 (x64). It is portable and makes no network con
 - Math signals can use other Math signals, are saved in signal sets, and move between machines as `.cvmath` files
 
 **Multiple recordings**
-- Load several BLF, MF4 and TRC files onto one timeline, aligned by their absolute timestamps
-- Drag and drop `.blf`, `.mf4` and `.trc` files or a folder; a confirmation appears before loading more than 1 GB
+- Load several BLF, MF4, TRC and ASC files onto one timeline, aligned by their absolute timestamps
+- Drag and drop `.blf`, `.mf4`, `.trc` and `.asc` files or a folder; a confirmation appears before loading more than 1 GB
 - Parse errors are flagged in the status bar, with details per file
 
 ---
@@ -84,7 +85,7 @@ CANdata saves its settings (`multi_channel_config.json`), signal sets (`signal_s
 
 ## Quick start
 
-1. Start CANdata and drag a `.blf`, `.mf4` or `.trc` file onto the window, or use **File → Open Log...** (replaces what's loaded) or **File → Open Multiple Logs...** (adds to it).
+1. Start CANdata and drag a `.blf`, `.mf4`, `.trc` or `.asc` file onto the window, or use **File → Open Log...** (replaces what's loaded) or **File → Open Multiple Logs...** (adds to it).
 2. Click **Library**, create a library and a version, and add a channel that points to your DBC or LDF file. Activate the version.
 3. Browse the decoded frames in the **Log** view, or switch to **Plot** (bottom-left of the status bar) and select signals from the sidebar.
 4. To compute a new signal, click **Math**, then **New**, type an equation and click **Save**. It appears under **Math signals** at the top of the plot's signal list.
@@ -119,6 +120,7 @@ cargo clippy --workspace   # lint
 cargo fmt --all            # format
 cargo run --release -p mf4 --bin read_mf4 -- run.mf4   # summarize the CAN frames in an MF4 file
 cargo run --release -p trc --bin read_trc -- run.trc   # summarize the records in a PCAN trace file
+cargo run --release -p asc --bin read_asc -- run.asc   # summarize the CAN events in an ASC file
 ```
 
 ### Packaging
