@@ -1,0 +1,7 @@
+[package]
+name = "asc"
+version = "0.1.0"
+edition = "2024"
+description = "Reads CAN and CAN FD frames from Vector ASCII (.asc) log files"
+
+[dependencies]

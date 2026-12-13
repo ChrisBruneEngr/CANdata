@@ -197,6 +197,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "asc"
+version = "0.1.0"
+
+[[package]]
 name = "ash"
 version = "0.38.0+1.3.281"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -851,6 +855,7 @@ name = "candata"
 version = "1.5.0"
 dependencies = [
  "anyhow",
+ "asc",
  "base64",
  "blf",
  "chrono",

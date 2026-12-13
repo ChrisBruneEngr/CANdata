@@ -1,4 +1,4 @@
-//! Drag-and-drop log loading (BLF, MDF 4 and PCAN trace) — entry point and path helpers.
+//! Drag-and-drop log loading (BLF, MDF 4, PCAN trace and Vector ASCII) — entry point and path helpers.
 //!
 //! `handle_drop` is called from the in-window `.on_drop` handler in
 //! `impls_rendering.rs`.
@@ -6,7 +6,7 @@
 use crate::domain::log_file::{DROP_EXTENSIONS, has_extension, read_log_file};
 use std::path::PathBuf;
 
-/// Filter paths: keep log files (`.blf`, `.mf4`, `.mdf`, `.trc`, any case), return the rest as
+/// Filter paths: keep log files (`.blf`, `.mf4`, `.mdf`, `.trc`, `.asc`, any case), return the rest as
 /// skipped-name strings (file_name only, not full path).
 pub fn filter_log_paths(paths: Vec<PathBuf>) -> (Vec<PathBuf>, Vec<String>) {
     let mut accepted = Vec::new();
@@ -85,7 +85,7 @@ pub fn handle_drop(
             String::new()
         };
         msgs.push(format!(
-            "Skipped {} file(s) that are not BLF, MF4 or TRC logs: {}{}",
+            "Skipped {} file(s) that are not BLF, MF4, TRC or ASC logs: {}{}",
             skipped.len(),
             names,
             extra
